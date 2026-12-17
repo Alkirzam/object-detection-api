@@ -1,0 +1,262 @@
+﻿{% extends "base.html" %}
+{% block title %}VisionCore — MLOps Metrics{% endblock %}
+{% block extra_css %}
+<style>
+.metrics-hero { background: linear-gradient(135deg, #0a0e1a 0%, #0d1b2a 100%); border-bottom: 1px solid rgba(0,229,255,0.2); padding: 2rem 1.5rem; text-align: center; }
+.metrics-hero h1 { font-size: 2rem; color: #00e5ff; letter-spacing: 2px; margin-bottom: 0.3rem; }
+.metrics-hero p  { color: #8899aa; font-size: 0.9rem; }
+.container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+.section-title { font-size: 1rem; color: #00e5ff; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(0,229,255,0.15); }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 1rem; margin-bottom: 2rem; }
+.kpi-card { background: #0d1b2a; border: 1px solid rgba(0,229,255,0.15); border-radius: 12px; padding: 1.4rem 1.6rem; position: relative; overflow: hidden; }
+.kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, #00e5ff, #0055aa); }
+.kpi-card.kpi-green::before  { background: linear-gradient(90deg, #69ff47, #00aa55); }
+.kpi-card.kpi-yellow::before { background: linear-gradient(90deg, #ffd740, #ff8c00); }
+.kpi-card.kpi-cyan::before   { background: linear-gradient(90deg, #00e5ff, #0055aa); }
+.kpi-label { font-size: 0.72rem; color: #556677; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 0.6rem; }
+.kpi-value { font-size: 2rem; font-weight: 700; color: #00e5ff; line-height: 1; margin-bottom: 0.3rem; }
+.kpi-green  .kpi-value { color: #69ff47; }
+.kpi-yellow .kpi-value { color: #ffd740; }
+.kpi-unit { font-size: 0.75rem; color: #445566; }
+/* Model usage cards */
+.model-usage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 2rem; }
+.model-card { background: #0d1b2a; border-radius: 12px; padding: 1.4rem; display: flex; align-items: center; gap: 1.2rem; }
+.model-card.frcnn { border: 1px solid rgba(0,229,255,0.3); }
+.model-card.ssd   { border: 1px solid rgba(255,215,0,0.3); }
+.model-icon { font-size: 2rem; }
+.model-info h3 { font-size: 0.85rem; font-weight: 700; margin-bottom: 0.2rem; }
+.model-info .frcnn-name { color: #00e5ff; }
+.model-info .ssd-name   { color: #ffd740; }
+.model-info p { font-size: 0.72rem; color: #445566; }
+.model-count { font-size: 2.5rem; font-weight: 800; margin-left: auto; }
+.frcnn-count { color: #00e5ff; }
+.ssd-count   { color: #ffd740; }
+/* Histogram */
+.histogram-section { background: #0d1b2a; border: 1px solid rgba(0,229,255,0.12); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; }
+.bar-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.8rem; }
+.bar-label { font-size: 0.82rem; color: #8899aa; min-width: 160px; text-align: right; }
+.bar-track { flex: 1; height: 28px; background: rgba(255,255,255,0.04); border-radius: 6px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6px; display: flex; align-items: center; padding-left: 10px; font-size: 0.75rem; font-weight: 700; color: #060d18; min-width: 30px; transition: width 1s ease; }
+.bar-count { font-size: 0.82rem; color: #556677; min-width: 30px; }
+/* Log table */
+.log-section { background: #0d1b2a; border: 1px solid rgba(0,229,255,0.12); border-radius: 12px; overflow: hidden; margin-bottom: 2rem; }
+.log-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.log-table thead tr { background: rgba(0,229,255,0.07); }
+.log-table th { padding: 0.8rem 1rem; text-align: left; color: #00e5ff; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.72rem; border-bottom: 1px solid rgba(0,229,255,0.15); }
+.log-table td { padding: 0.7rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.04); color: #aabbcc; vertical-align: middle; }
+.log-table tbody tr:hover { background: rgba(0,229,255,0.03); }
+.timing-badge { display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px; font-size: 0.78rem; font-weight: 700; }
+.timing-fast   { background: rgba(105,255,71,0.15);  color: #69ff47; }
+.timing-medium { background: rgba(255,215,0,0.15);   color: #ffd740; }
+.timing-slow   { background: rgba(255,80,80,0.15);   color: #ff5050; }
+.model-badge-frcnn { background: rgba(0,229,255,0.12); color: #00e5ff; padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.72rem; font-weight: 700; border: 1px solid rgba(0,229,255,0.3); }
+.model-badge-ssd   { background: rgba(255,215,0,0.12); color: #ffd740; padding: 0.2rem 0.6rem; border-radius: 12px; font-size: 0.72rem; font-weight: 700; border: 1px solid rgba(255,215,0,0.3); }
+.empty-state { text-align: center; padding: 4rem 2rem; color: #445566; }
+.btn-primary { background: linear-gradient(135deg, #00e5ff, #0099bb); color: #060d18; border: none; padding: 0.65rem 1.6rem; border-radius: 8px; font-weight: 700; letter-spacing: 1px; text-decoration: none; font-size: 0.9rem; display: inline-block; transition: opacity 0.2s; }
+.btn-primary:hover { opacity: 0.85; }
+.btn-danger { background: transparent; color: #ff5050; border: 1px solid rgba(255,80,80,0.4); padding: 0.55rem 1.4rem; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; letter-spacing: 1px; transition: background 0.2s; }
+.btn-danger:hover { background: rgba(255,80,80,0.1); }
+.highlight-card { background: linear-gradient(135deg, rgba(0,229,255,0.08), rgba(0,85,170,0.08)); border: 1px solid rgba(0,229,255,0.25); border-radius: 12px; padding: 1.2rem 1.6rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem; }
+.highlight-icon { font-size: 2rem; }
+.highlight-text h3 { color: #00e5ff; font-size: 1rem; margin-bottom: 0.2rem; }
+.highlight-text p  { color: #8899aa; font-size: 0.82rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="metrics-hero">
+    <h1>📊 MLOPS METRICS DASHBOARD</h1>
+    <p>Real-time inference monitoring — Faster RCNN ResNet101 & SSD ResNet50 via TF Serving GPU</p>
+</section>
+
+<div class="container">
+{% if stats.total_requests == 0 %}
+<div class="empty-state">
+    <p style="font-size:2rem; margin-bottom:1rem;">📡</p>
+    <p style="font-size:1.1rem; color:#667788; margin-bottom:0.5rem;">No inference data yet.</p>
+    <p style="margin-bottom:1.5rem;">Upload an image to begin collecting metrics.</p>
+    <a href="{{ url_for('index') }}" class="btn-primary">Upload Image</a>
+</div>
+{% else %}
+
+<!-- Reset Button -->
+<div style="text-align:right; margin-bottom:1.5rem;">
+    <form method="POST" action="{{ url_for('reset_metrics') }}"
+          onsubmit="return confirm('Reset all metrics? This cannot be undone.');"
+          style="display:inline;">
+        <button type="submit" class="btn-danger">↺ Reset Metrics</button>
+    </form>
+</div>
+
+<!-- KPI Cards -->
+<h2 class="section-title">Key Performance Indicators</h2>
+<div class="kpi-grid">
+    <div class="kpi-card">
+        <div class="kpi-label">Total Requests</div>
+        <div class="kpi-value">{{ stats.total_requests }}</div>
+        <div class="kpi-unit">images processed</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Total Detections</div>
+        <div class="kpi-value">{{ stats.total_detections }}</div>
+        <div class="kpi-unit">objects found</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Avg Inference Time</div>
+        <div class="kpi-value">{{ stats.avg_inference_ms }}</div>
+        <div class="kpi-unit">milliseconds</div>
+    </div>
+    <div class="kpi-card kpi-green">
+        <div class="kpi-label">Min Inference Time</div>
+        <div class="kpi-value">{{ stats.min_inference_ms }}</div>
+        <div class="kpi-unit">milliseconds (fastest)</div>
+    </div>
+    <div class="kpi-card kpi-yellow">
+        <div class="kpi-label">Max Inference Time</div>
+        <div class="kpi-value">{{ stats.max_inference_ms }}</div>
+        <div class="kpi-unit">milliseconds (slowest)</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Avg Detections</div>
+        <div class="kpi-value">{{ stats.avg_detections }}</div>
+        <div class="kpi-unit">per image</div>
+    </div>
+    <div class="kpi-card">
+        <div class="kpi-label">Zero Detection Requests</div>
+        <div class="kpi-value">{{ stats.zero_detection_count }}</div>
+        <div class="kpi-unit">images with no detections</div>
+    </div>
+    <div class="kpi-card kpi-green">
+        <div class="kpi-label">Detection Rate</div>
+        <div class="kpi-value">
+            {% if stats.total_requests > 0 %}
+                {{ ((stats.total_requests - stats.zero_detection_count) / stats.total_requests * 100) | round(1) }}%
+            {% else %}0%{% endif %}
+        </div>
+        <div class="kpi-unit">images with detections</div>
+    </div>
+</div>
+
+<!-- Model Usage Comparison -->
+<h2 class="section-title">Model Usage Comparison</h2>
+<div class="model-usage-grid">
+    <div class="model-card frcnn">
+        <div class="model-icon">🎯</div>
+        <div class="model-info">
+            <h3 class="frcnn-name">Faster RCNN ResNet101</h3>
+            <p>Higher accuracy · Slower inference</p>
+            <p style="margin-top:0.3rem; color:#334455; font-size:0.7rem;">
+                {% if stats.model_usage.get('frcnn',0) > 0 and stats.total_requests > 0 %}
+                    {{ ((stats.model_usage.get('frcnn',0) / stats.total_requests) * 100) | round(1) }}% of requests
+                {% endif %}
+            </p>
+        </div>
+        <div class="model-count frcnn-count">{{ stats.model_usage.get('frcnn', 0) }}</div>
+    </div>
+    <div class="model-card ssd">
+        <div class="model-icon">⚡</div>
+        <div class="model-info">
+            <h3 class="ssd-name">SSD ResNet50</h3>
+            <p>Faster inference · Lightweight</p>
+            <p style="margin-top:0.3rem; color:#334455; font-size:0.7rem;">
+                {% if stats.model_usage.get('ssd',0) > 0 and stats.total_requests > 0 %}
+                    {{ ((stats.model_usage.get('ssd',0) / stats.total_requests) * 100) | round(1) }}% of requests
+                {% endif %}
+            </p>
+        </div>
+        <div class="model-count ssd-count">{{ stats.model_usage.get('ssd', 0) }}</div>
+    </div>
+</div>
+
+<!-- Most Common Species -->
+{% if stats.most_common_species != "N/A" %}
+<div class="highlight-card">
+    <span class="highlight-icon">🏆</span>
+    <div class="highlight-text">
+        <h3>Most Detected Species: {{ stats.most_common_species }}</h3>
+        <p>Detected {{ stats.class_totals.get(stats.most_common_species, 0) }} times across {{ stats.total_requests }} inference requests</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Species Distribution -->
+{% if stats.class_totals %}
+<h2 class="section-title">Species Detection Distribution</h2>
+<div class="histogram-section">
+    {% set max_count = stats.class_totals.values() | max %}
+    {% set colours = {"Oryx Gazella": "#00e5ff", "Warthog": "#69ff47", "Ostrich": "#ff6600"} %}
+    {% for class_name, count in stats.class_totals.items() %}
+    <div class="bar-row">
+        <div class="bar-label">{{ class_name }}</div>
+        <div class="bar-track">
+            <div class="bar-fill"
+                 style="width:{{ (count / max_count * 100) | int }}%;
+                        background: {{ colours.get(class_name, '#00e5ff') }};">
+                {% if (count / max_count * 100) | int > 15 %}{{ count }}{% endif %}
+            </div>
+        </div>
+        <div class="bar-count">{{ count }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Inference Log -->
+<h2 class="section-title">Inference Request Log</h2>
+<div class="log-section">
+    <table class="log-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Timestamp</th>
+                <th>Filename</th>
+                <th>Model</th>
+                <th>Threshold</th>
+                <th>Inference Time</th>
+                <th>Detections</th>
+                <th>Species Found</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for record in history %}
+        <tr>
+            <td style="color:#445566; font-size:0.78rem;">{{ loop.index }}</td>
+            <td style="font-size:0.8rem; color:#667788;">{{ record.timestamp }}</td>
+            <td style="color:#aabbcc; font-size:0.78rem; max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ record.filename }}</td>
+            <td>
+                {% if record.get('model_key', 'frcnn') == 'ssd' %}
+                    <span class="model-badge-ssd">SSD ResNet50</span>
+                {% else %}
+                    <span class="model-badge-frcnn">FRCNN ResNet101</span>
+                {% endif %}
+            </td>
+            <td style="color:#556677; font-size:0.8rem;">
+                {{ (record.threshold * 100) | int if record.threshold else 50 }}%
+            </td>
+            <td>
+                {% set t = record.inference_time_ms %}
+                {% if t < 500 %}
+                    <span class="timing-badge timing-fast">{{ t }} ms</span>
+                {% elif t < 2000 %}
+                    <span class="timing-badge timing-medium">{{ t }} ms</span>
+                {% else %}
+                    <span class="timing-badge timing-slow">{{ t }} ms</span>
+                {% endif %}
+            </td>
+            <td style="color:#00e5ff; font-weight:700;">{{ record.num_detections }}</td>
+            <td style="font-size:0.8rem; color:#667788;">
+                {% if record.class_summary %}
+                    {% for cls, cnt in record.class_summary.items() %}
+                        <span>{{ cls }}: {{ cnt }}</span>{% if not loop.last %} · {% endif %}
+                    {% endfor %}
+                {% else %}—{% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% endif %}
+</div>
+{% endblock %}

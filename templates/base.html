@@ -1,0 +1,113 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{% block title %}VisionCore | Enterprise Object Detection{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;600;700;800&family=JetBrains+Mono:wght@300;400;500&family=Barlow:wght@300;400;500&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    {% block page_styles %}{% endblock %}
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+<!-- Navigation -->
+<nav class="nav">
+    <div class="nav__inner">
+        <a href="{{ url_for('index') }}" class="nav__brand">
+            <span class="nav__brand-icon">⬡</span>
+            <span class="nav__brand-name">VISION<span class="nav__brand-accent">CORE</span></span>
+            <span class="nav__brand-tag">ENTERPRISE ML</span>
+        </a>
+        <ul class="nav__links">
+            <li>
+                <a href="{{ url_for('index') }}"
+                   class="nav__link {% if request.endpoint == 'index' %}nav__link--active{% endif %}">
+                    <span class="nav__link-num">01</span> DETECT
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('metrics') }}"
+                   class="nav__link {% if request.endpoint == 'metrics' %}nav__link--active{% endif %}">
+                    <span class="nav__link-num">02</span> METRICS
+                </a>
+                </li>
+                <li>
+                <a href="{{ url_for('live') }}"
+                   class="nav__link {% if request.endpoint == 'live' %}nav__link--active{% endif %}">
+                    <span class="nav__link-num">03</span> LIVE
+                </a>
+            </li>
+        </ul>
+        <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()">🌙 NIGHT</button>
+        <div class="nav__status">
+            <span class="nav__status-dot"></span>
+            <span class="nav__status-text">SYSTEM ONLINE</span>
+        </div>
+    </div>
+</nav>
+
+<!-- Flash Messages -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="flash-container">
+            {% for category, message in messages %}
+                <div class="flash flash--{{ category }}">
+                    <span class="flash__icon">
+                        {% if category == 'error' %}⚠{% elif category == 'success' %}✓{% else %}ℹ{% endif %}
+                    </span>
+                    <span class="flash__text">{{ message }}</span>
+                    <button class="flash__close" onclick="this.parentElement.remove()">✕</button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<!-- Main Content -->
+<main class="main">
+    {% block content %}{% endblock %}
+</main>
+
+<!-- Footer -->
+<footer class="footer">
+    <div class="footer__inner">
+        <span>⚡ VISIONCORE — 7147COMP Enterprise Machine Learning</span>
+        <span class="footer__centre">Faster RCNN ResNet101 · TF Serving GPU · Docker Compose</span>
+        <span>REST API · RTX 3090</span>
+    </div>
+</footer>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block extra_js %}{% endblock %}
+{% block page_scripts %}{% endblock %}
+<script>
+function toggleTheme() {
+    const body = document.body;
+    const btn  = document.getElementById("theme-toggle");
+    if (body.classList.contains("light-mode")) {
+        body.classList.remove("light-mode");
+        btn.textContent = "🌙 NIGHT";
+        localStorage.setItem("theme", "dark");
+    } else {
+        body.classList.add("light-mode");
+        btn.textContent = "☀ DAY";
+        localStorage.setItem("theme", "light");
+    }
+}
+// Apply saved theme on page load
+(function() {
+    if (localStorage.getItem("theme") === "light") {
+        document.body.classList.add("light-mode");
+        const btn = document.getElementById("theme-toggle");
+        if (btn) btn.textContent = "☀ DAY";
+    }
+})();
+</script>
+</body>
+</html>
+
+
+

@@ -1,0 +1,567 @@
+﻿{% extends "base.html" %}
+{% block title %}VisionCore — Wildlife Object Detection{% endblock %}
+{% block extra_css %}
+<style>
+.hero {
+    background: linear-gradient(135deg, #060d18 0%, #0a1628 50%, #060d18 100%);
+    border-bottom: 1px solid rgba(0,229,255,0.2);
+    padding: 4rem 1.5rem;
+    text-align: center;
+}
+.hero-badge {
+    display: inline-block;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.3);
+    color: #00e5ff;
+    font-size: 0.72rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    padding: 0.4rem 1.2rem;
+    border-radius: 20px;
+    margin-bottom: 1.5rem;
+}
+.hero h1 {
+    font-size: 3rem;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: 3px;
+    margin-bottom: 0.8rem;
+}
+.hero h1 span { color: #00e5ff; }
+.hero-subtitle {
+    font-size: 1rem;
+    color: #6688aa;
+    max-width: 580px;
+    margin: 0 auto 1.5rem;
+    line-height: 1.6;
+}
+.model-pills {
+    display: flex;
+    justify-content: center;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+}
+.pill {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #8899aa;
+    font-size: 0.75rem;
+    padding: 0.35rem 0.9rem;
+    border-radius: 20px;
+}
+.pill-highlight {
+    background: rgba(0,229,255,0.08);
+    border-color: rgba(0,229,255,0.25);
+    color: #00e5ff;
+}
+/* Health status bar */
+.health-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    padding: 0.6rem 1.5rem;
+    background: rgba(0,229,255,0.04);
+    border-bottom: 1px solid rgba(0,229,255,0.1);
+    font-size: 0.78rem;
+    flex-wrap: wrap;
+}
+.health-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    color: #556677;
+}
+.health-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+.dot-green  { background: #69ff47; box-shadow: 0 0 6px #69ff47; }
+.dot-red    { background: #ff5050; box-shadow: 0 0 6px #ff5050; }
+.dot-yellow { background: #ffd740; box-shadow: 0 0 6px #ffd740; }
+/* Upload card */
+.upload-section {
+    max-width: 700px;
+    margin: 3rem auto;
+    padding: 0 1.5rem;
+}
+.upload-card {
+    background: #0d1b2a;
+    border: 1px solid rgba(0,229,255,0.15);
+    border-radius: 16px;
+    padding: 2.5rem;
+}
+.upload-card-title {
+    font-size: 0.8rem;
+    color: #00e5ff;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+.upload-card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: rgba(0,229,255,0.15);
+}
+/* Drop zone */
+.drop-zone {
+    border: 2px dashed rgba(0,229,255,0.25);
+    border-radius: 12px;
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: rgba(0,229,255,0.02);
+    position: relative;
+    margin-bottom: 1.5rem;
+}
+.drop-zone:hover, .drop-zone.dragover {
+    border-color: #00e5ff;
+    background: rgba(0,229,255,0.05);
+}
+.drop-zone-icon { font-size: 2.8rem; margin-bottom: 0.8rem; display: block; }
+.drop-zone-title { font-size: 1rem; color: #ccd6e0; font-weight: 600; margin-bottom: 0.4rem; }
+.drop-zone-sub { font-size: 0.82rem; color: #445566; margin-bottom: 1rem; }
+.format-tags { display: flex; justify-content: center; gap: 0.5rem; }
+.format-tag {
+    background: rgba(0,229,255,0.08);
+    border: 1px solid rgba(0,229,255,0.2);
+    color: #00e5ff;
+    font-size: 0.72rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-weight: 600;
+}
+#file-input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+}
+/* File preview */
+.file-preview {
+    display: none;
+    align-items: center;
+    gap: 1rem;
+    background: rgba(0,229,255,0.05);
+    border: 1px solid rgba(0,229,255,0.2);
+    border-radius: 10px;
+    padding: 0.9rem 1.2rem;
+    margin-bottom: 1.5rem;
+}
+.file-preview.active { display: flex; }
+.preview-thumb {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid rgba(0,229,255,0.2);
+}
+.preview-info { flex: 1; }
+.preview-name { font-size: 0.9rem; color: #ccd6e0; font-weight: 600; margin-bottom: 0.2rem; word-break: break-all; }
+.preview-size { font-size: 0.78rem; color: #556677; }
+.preview-remove { background: none; border: none; color: #ff5050; cursor: pointer; font-size: 1.1rem; padding: 0.3rem; }
+/* Threshold slider */
+.threshold-section {
+    background: rgba(0,229,255,0.04);
+    border: 1px solid rgba(0,229,255,0.12);
+    border-radius: 10px;
+    padding: 1.2rem 1.4rem;
+    margin-bottom: 1.5rem;
+}
+.threshold-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.8rem;
+}
+.threshold-label {
+    font-size: 0.78rem;
+    color: #8899aa;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+.threshold-value {
+    font-size: 1.1rem;
+    color: #00e5ff;
+    font-weight: 700;
+}
+.threshold-slider {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.08);
+    outline: none;
+    margin-bottom: 0.6rem;
+}
+.threshold-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #00e5ff;
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,229,255,0.5);
+}
+.threshold-hints {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.7rem;
+    color: #445566;
+}
+/* Submit button */
+.btn-submit {
+    width: 100%;
+    background: linear-gradient(135deg, #00e5ff, #0099bb);
+    color: #060d18;
+    border: none;
+    padding: 1rem;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: opacity 0.2s, transform 0.1s;
+}
+.btn-submit:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+.btn-submit:disabled { opacity: 0.4; cursor: not-allowed; }
+/* Loading overlay */
+.loading-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(6,13,24,0.92);
+    z-index: 9999;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+}
+.loading-overlay.active { display: flex; }
+.spinner {
+    width: 56px;
+    height: 56px;
+    border: 3px solid rgba(0,229,255,0.15);
+    border-top-color: #00e5ff;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { color: #00e5ff; font-size: 0.9rem; letter-spacing: 2px; text-transform: uppercase; }
+.loading-sub { color: #445566; font-size: 0.8rem; text-align: center; max-width: 320px; }
+.progress-bar-wrap {
+    width: 300px;
+    height: 4px;
+    background: rgba(0,229,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+}
+.progress-bar-fill {
+    height: 100%;
+    background: #00e5ff;
+    border-radius: 2px;
+    animation: progress 3s ease-in-out infinite;
+}
+@keyframes progress {
+    0%   { width: 0%; }
+    50%  { width: 70%; }
+    100% { width: 95%; }
+}
+/* Species cards */
+.species-section { max-width: 700px; margin: 0 auto 3rem; padding: 0 1.5rem; }
+.species-title { font-size: 0.75rem; color: #445566; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 1rem; text-align: center; }
+.species-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.8rem; }
+.species-card {
+    background: #0d1b2a;
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+    transition: border-color 0.2s;
+}
+.species-card:hover { border-color: rgba(0,229,255,0.2); }
+.species-emoji { font-size: 1.8rem; display: block; margin-bottom: 0.4rem; }
+.species-name { font-size: 0.78rem; color: #8899aa; font-style: italic; }
+.species-common { font-size: 0.7rem; color: #445566; margin-top: 0.2rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Health Bar -->
+<div class="health-bar" id="health-bar">
+    <div class="health-item">
+        <span class="health-dot dot-yellow"></span>
+        <span id="flask-status">Flask: checking...</span>
+    </div>
+    <div class="health-item">
+        <span class="health-dot dot-yellow" id="tf-dot"></span>
+        <span id="tf-status">TF Serving: checking...</span>
+    </div>
+    <div class="health-item" id="requests-item" style="display:none;">
+        <span style="color:#00e5ff;">📊</span>
+        <span id="requests-count" style="color:#00e5ff;"></span>
+    </div>
+</div>
+
+<!-- Hero -->
+<section class="hero">
+    <div class="hero-badge">Enterprise ML System — 7147COMP</div>
+    <h1>VISION<span>CORE</span></h1>
+    <p class="hero-subtitle">
+        Sub-Saharan wildlife detection powered by Faster RCNN ResNet101
+        via TensorFlow Serving GPU-accelerated REST API.
+    </p>
+    <div class="model-pills">
+        <span class="pill pill-highlight">Faster RCNN ResNet101</span>
+        <span class="pill">TF Serving GPU</span>
+        <span class="pill">REST API</span>
+        <span class="pill">Docker Compose</span>
+        <span class="pill">RTX 3090</span>
+    </div>
+</section>
+
+<!-- Upload Card -->
+<section class="upload-section">
+    <div class="upload-card">
+        <div class="upload-card-title">⬆ Upload Image for Detection</div>
+
+        <form method="POST" enctype="multipart/form-data" id="upload-form">
+
+            <!-- Drop Zone -->
+            <div class="drop-zone" id="drop-zone">
+                
+                <input type="file" name="file" id="file-input" accept=".jpg,.jpeg,.png" multiple />
+                <span class="drop-zone-icon">🖼️</span>
+                <div class="drop-zone-title">Drop image here or click to browse</div>
+                <div class="drop-zone-sub">Maximum file size: 16MB</div>
+                <div class="format-tags">
+                    <span class="format-tag">.JPG</span>
+                    <span class="format-tag">.JPEG</span>
+                    <span class="format-tag">.PNG</span>
+                </div>
+            </div>
+
+            <!-- File Preview -->
+            <div class="file-preview" id="file-preview">
+                <img src="" alt="Preview" class="preview-thumb" id="preview-thumb" />
+                <div class="preview-info">
+                    <div class="preview-name" id="preview-name"></div>
+                    <div class="preview-size" id="preview-size"></div>
+                </div>
+                <button type="button" class="preview-remove" id="preview-remove">✕</button>
+            </div>
+
+                        <!-- Model Selection Dropdown -->
+            <div class="threshold-section" style="margin-bottom:1rem;">
+                <div class="threshold-header">
+                    <span class="threshold-label">🤖 Detection Model</span>
+                </div>
+                <select name="model" id="model-select" style="
+                    width:100%;
+                    background:#060d18;
+                    border:1px solid rgba(0,229,255,0.25);
+                    color:#00e5ff;
+                    padding:0.7rem 1rem;
+                    border-radius:8px;
+                    font-size:0.88rem;
+                    font-family:inherit;
+                    cursor:pointer;
+                    outline:none;
+                    appearance:none;
+                    -webkit-appearance:none;
+                ">
+                    <option value="frcnn">Faster RCNN ResNet101 — Higher Accuracy, Slower</option>
+                    <option value="ssd">SSD ResNet50 — Faster, Lightweight</option>
+                </select>
+                <div style="font-size:0.72rem;color:#445566;margin-top:0.4rem;">
+                    Both models served via TensorFlow Serving GPU REST API
+                </div>
+            </div>
+
+            <!-- Confidence Threshold Slider -->
+            <div class="threshold-section">
+                <div class="threshold-header">
+                    <span class="threshold-label">🎯 Confidence Threshold</span>
+                    <span class="threshold-value" id="threshold-display">50%</span>
+                </div>
+                <input
+                    type="range"
+                    class="threshold-slider"
+                    id="threshold-slider"
+                    name="threshold"
+                    min="0.1"
+                    max="0.9"
+                    step="0.05"
+                    value="0.5"
+                />
+                <div class="threshold-hints">
+                    <span>10% — More detections</span>
+                    <span>90% — Fewer, more certain</span>
+                </div>
+            </div>
+
+            <!-- Submit -->
+            <button type="submit" class="btn-submit" id="submit-btn" disabled>
+                ⚡ Run Detection
+            </button>
+        </form>
+    </div>
+</section>
+
+<!-- Species Cards -->
+<section class="species-section">
+    <div class="species-title">Detectable Species</div>
+    <div class="species-grid">
+        <div class="species-card">
+            <span class="species-emoji">🦌</span>
+            <div class="species-name">Oryx Gazella</div>
+            <div class="species-common">Gemsbok</div>
+        </div>
+        <div class="species-card">
+            <span class="species-emoji">🐗</span>
+            <div class="species-name">Phacochoerus Africanus</div>
+            <div class="species-common">Warthog</div>
+        </div>
+        <div class="species-card">
+            <span class="species-emoji">🦚</span>
+            <div class="species-name">Struthio Camelus</div>
+            <div class="species-common">Ostrich</div>
+        </div>
+    </div>
+</section>
+
+<!-- Loading Overlay -->
+<div class="loading-overlay" id="loading-overlay">
+    <div class="spinner"></div>
+    <div class="loading-text">Running GPU Detection</div>
+    <div class="progress-bar-wrap">
+        <div class="progress-bar-fill"></div>
+    </div>
+    <div class="loading-sub">
+        Sending image to TF Serving REST API —
+        Faster RCNN ResNet101 on RTX 3090...
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const fileInput      = document.getElementById('file-input');
+const dropZone       = document.getElementById('drop-zone');
+const filePreview    = document.getElementById('file-preview');
+const previewThumb   = document.getElementById('preview-thumb');
+const previewName    = document.getElementById('preview-name');
+const previewSize    = document.getElementById('preview-size');
+const previewRemove  = document.getElementById('preview-remove');
+const submitBtn      = document.getElementById('submit-btn');
+const uploadForm     = document.getElementById('upload-form');
+const loadingOverlay = document.getElementById('loading-overlay');
+const threshSlider   = document.getElementById('threshold-slider');
+const threshDisplay  = document.getElementById('threshold-display');
+
+const ALLOWED = ['jpg','jpeg','png'];
+
+function formatBytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1048576) return (b/1024).toFixed(1) + ' KB';
+    return (b/1048576).toFixed(1) + ' MB';
+}
+
+function isValid(name) {
+    return ALLOWED.includes(name.split('.').pop().toLowerCase());
+}
+
+function showPreview(file) {
+    if (!isValid(file.name)) {
+        alert('Invalid file type. Please upload .jpg, .jpeg, or .png');
+        fileInput.value = '';
+        return;
+    }
+    previewName.textContent = file.name;
+    previewSize.textContent = formatBytes(file.size);
+    const reader = new FileReader();
+    reader.onload = e => { previewThumb.src = e.target.result; };
+    reader.readAsDataURL(file);
+    filePreview.classList.add('active');
+    submitBtn.disabled = false;
+    dropZone.style.display = 'none';
+}
+
+function clearFile() {
+    fileInput.value = '';
+    previewThumb.src = '';
+    filePreview.classList.remove('active');
+    submitBtn.disabled = true;
+    dropZone.style.display = 'block';
+}
+
+fileInput.addEventListener('change', () => {
+    if (fileInput.files.length > 0) showPreview(fileInput.files[0]);
+});
+
+previewRemove.addEventListener('click', clearFile);
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length > 0) {
+        const dt = new DataTransfer();
+        dt.items.add(e.dataTransfer.files[0]);
+        fileInput.files = dt.files;
+        showPreview(e.dataTransfer.files[0]);
+    }
+});
+
+uploadForm.addEventListener('submit', e => {
+    if (!fileInput.files.length) { e.preventDefault(); return; }
+    loadingOverlay.classList.add('active');
+    submitBtn.disabled = true;
+});
+
+threshSlider.addEventListener('input', () => {
+    threshDisplay.textContent = Math.round(threshSlider.value * 100) + '%';
+});
+
+// Health check
+async function checkHealth() {
+    try {
+        const r = await fetch('/health');
+        const d = await r.json();
+        document.getElementById('flask-status').textContent = 'Flask: online';
+        const tfDot = document.getElementById('tf-dot');
+        const tfStatus = document.getElementById('tf-status');
+        if (d.tf_serving === 'healthy') {
+            tfDot.className = 'health-dot dot-green';
+            tfStatus.textContent = 'TF Serving: online (GPU)';
+            tfStatus.style.color = '#69ff47';
+        } else {
+            tfDot.className = 'health-dot dot-red';
+            tfStatus.textContent = 'TF Serving: ' + d.tf_serving;
+            tfStatus.style.color = '#ff5050';
+        }
+        if (d.total_requests_served > 0) {
+            document.getElementById('requests-item').style.display = 'flex';
+            document.getElementById('requests-count').textContent = d.total_requests_served + ' requests served';
+        }
+    } catch(e) {
+        document.getElementById('flask-status').textContent = 'Flask: error';
+    }
+}
+checkHealth();
+setInterval(checkHealth, 30000);
+</script>
+{% endblock %}
+
+

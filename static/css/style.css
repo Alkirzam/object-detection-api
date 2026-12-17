@@ -1,0 +1,474 @@
+/*
+ * style.css — VisionCore Global Stylesheet
+ * Module: 7147COMP Enterprise Machine Learning
+ * Design Theme: Mission Control / Industrial Tech
+ * Fonts: Barlow Condensed (display), JetBrains Mono (data), Barlow (body)
+ *
+ * All shared styles are defined here as an external stylesheet.
+ * Internal stylesheets in templates handle page-specific overrides only.
+ * Inline styles are strictly avoided except for dynamic values (e.g. widths
+ * set by JavaScript or Jinja that cannot be pre-computed in CSS).
+ */
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   1. Design Tokens (CSS Custom Properties)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+    /* Colour palette — deep navy base + electric cyan accent */
+    --clr-bg:              #080c14;          /* Page background */
+    --clr-surface-1:       #0d1420;          /* Card / panel background */
+    --clr-surface-2:       #111927;          /* Secondary surface (nav, headers) */
+    --clr-border:          #1e293b;          /* Subtle dividers */
+    --clr-accent:          #00e5ff;          /* Primary accent — electric cyan */
+    --clr-accent-dim:      rgba(0,229,255,0.15);
+    --clr-text-primary:    #e2e8f0;          /* Main body text */
+    --clr-text-secondary:  #94a3b8;          /* Secondary text */
+    --clr-text-muted:      #475569;          /* Placeholder / hint text */
+    --clr-error:           #ff4757;          /* Error / warning states */
+    --clr-success:         #69ff47;          /* Success states */
+
+    /* Typography scale */
+    --font-display: 'Barlow Condensed', sans-serif;  /* Headings + UI labels */
+    --font-body:    'Barlow', sans-serif;             /* Body copy */
+    --font-mono:    'JetBrains Mono', monospace;      /* Data, code, metadata */
+
+    /* Spacing scale */
+    --space-xs:  4px;
+    --space-sm:  8px;
+    --space-md:  16px;
+    --space-lg:  24px;
+    --space-xl:  48px;
+
+    /* Border radii */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   2. CSS Reset & Base
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    font-size: 16px;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+    background-color: var(--clr-bg);
+    color: var(--clr-text-primary);
+    font-family: var(--font-body);
+    font-weight: 400;
+    line-height: 1.5;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow-x: hidden;
+}
+
+/* Screen-reader only utility (for accessible captions) */
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0,0,0,0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   3. Scanline Texture Overlay (atmosphere effect)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.scanlines {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(0, 0, 0, 0.03) 3px,
+        rgba(0, 0, 0, 0.03) 4px
+    );
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   4. Navigation Bar
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(8, 12, 20, 0.92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--clr-border);
+}
+
+.nav__inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 var(--space-lg);
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-xl);
+}
+
+/* Brand / Logo */
+.nav__brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+.nav__brand-icon {
+    font-size: 1.4rem;
+    color: var(--clr-accent);
+    line-height: 1;
+    animation: hex-pulse 3s ease-in-out infinite;
+}
+
+@keyframes hex-pulse {
+    0%, 100% { opacity: 1; filter: drop-shadow(0 0 6px var(--clr-accent)); }
+    50%       { opacity: 0.6; filter: none; }
+}
+
+.nav__brand-name {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: var(--clr-text-primary);
+    text-transform: uppercase;
+}
+
+.nav__brand-accent { color: var(--clr-accent); }
+
+.nav__brand-tag {
+    font-family: var(--font-mono);
+    font-size: 0.52rem;
+    letter-spacing: 0.15em;
+    color: var(--clr-text-muted);
+    text-transform: uppercase;
+    margin-left: var(--space-xs);
+    padding: 2px 6px;
+    border: 1px solid var(--clr-border);
+    border-radius: 2px;
+    display: none; /* Hidden on small viewports */
+}
+
+@media (min-width: 768px) {
+    .nav__brand-tag { display: inline-block; }
+}
+
+/* Navigation links */
+.nav__links {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    list-style: none;
+    flex: 1;
+}
+
+.nav__link {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-md);
+    text-decoration: none;
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--clr-text-muted);
+    border-radius: var(--radius-sm);
+    transition: color 0.2s ease, background 0.2s ease;
+    position: relative;
+}
+
+.nav__link::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: var(--space-md);
+    right: var(--space-md);
+    height: 2px;
+    background: var(--clr-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.25s ease;
+}
+
+.nav__link:hover {
+    color: var(--clr-text-primary);
+    background: rgba(255,255,255,0.04);
+}
+
+.nav__link:hover::after,
+.nav__link--active::after {
+    transform: scaleX(1);
+}
+
+.nav__link--active {
+    color: var(--clr-accent);
+}
+
+.nav__link-num {
+    font-size: 0.6rem;
+    color: var(--clr-text-muted);
+    font-weight: 400;
+}
+
+/* Status indicator */
+.nav__status {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.nav__status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--clr-success);
+    box-shadow: 0 0 6px var(--clr-success);
+    animation: status-pulse 2s ease-in-out infinite;
+    display: block;
+}
+
+@keyframes status-pulse {
+    0%, 100% { opacity: 1; }
+    50%       { opacity: 0.4; }
+}
+
+.nav__status-text {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--clr-text-muted);
+    display: none;
+}
+
+@media (min-width: 900px) {
+    .nav__status-text { display: inline; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   5. Flash Messages
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.flash-container {
+    max-width: 1280px;
+    margin: var(--space-md) auto 0;
+    padding: 0 var(--space-lg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-sm);
+}
+
+.flash {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    padding: var(--space-sm) var(--space-md);
+    border-radius: var(--radius-sm);
+    border-left: 3px solid transparent;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    animation: flash-in 0.3s ease;
+}
+
+@keyframes flash-in {
+    from { opacity: 0; transform: translateY(-8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.flash--error {
+    background: rgba(255, 71, 87, 0.1);
+    border-left-color: var(--clr-error);
+    color: var(--clr-error);
+}
+
+.flash--success {
+    background: rgba(105, 255, 71, 0.1);
+    border-left-color: var(--clr-success);
+    color: var(--clr-success);
+}
+
+.flash__icon {
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+
+.flash__text {
+    flex: 1;
+    color: var(--clr-text-primary);
+}
+
+.flash__close {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--clr-text-muted);
+    font-size: 0.8rem;
+    padding: 0;
+    line-height: 1;
+    transition: color 0.2s;
+    flex-shrink: 0;
+}
+
+.flash__close:hover { color: var(--clr-text-primary); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   6. Main Content Area
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.main {
+    flex: 1;
+    position: relative;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   7. Footer
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+.footer {
+    border-top: 1px solid var(--clr-border);
+    background: var(--clr-surface-2);
+    padding: var(--space-md) var(--space-lg);
+}
+
+.footer__inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--clr-text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.footer__centre {
+    color: var(--clr-text-muted);
+    opacity: 0.7;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   8. Scrollbar (global webkit styling)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+::-webkit-scrollbar          { width: 6px; height: 6px; }
+::-webkit-scrollbar-track    { background: var(--clr-bg); }
+::-webkit-scrollbar-thumb    { background: var(--clr-border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--clr-text-muted); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   9. Focus Styles (Accessibility)
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:focus-visible {
+    outline: 2px solid var(--clr-accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   10. Utility Classes
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* Zero-padding data value (e.g. "01", "09") */
+.zfill { font-variant-numeric: tabular-nums; }
+
+/* Truncate long text to a single line */
+.truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════
+   Light Mode (Day Mode)
+   ═══════════════════════════════════════════════════════ */
+body.light-mode {
+    --clr-bg:             #f0f4f8;
+    --clr-surface-1:      #ffffff;
+    --clr-surface-2:      #e2e8f0;
+    --clr-border:         #cbd5e0;
+    --clr-accent:         #0077aa;
+    --clr-accent-dim:     rgba(0,119,170,0.15);
+    --clr-text-primary:   #1a202c;
+    --clr-text-secondary: #4a5568;
+    --clr-text-muted:     #718096;
+    --clr-error:          #e53e3e;
+    --clr-success:        #38a169;
+    background-color: var(--clr-bg);
+    color: var(--clr-text-primary);
+}
+
+body.light-mode .nav {
+    background: rgba(240,244,248,0.95);
+    border-bottom: 1px solid var(--clr-border);
+}
+
+body.light-mode .nav__brand-name { color: #1a202c; }
+body.light-mode .nav__link       { color: #718096; }
+body.light-mode .nav__link:hover { color: #1a202c; }
+body.light-mode .nav__link--active { color: var(--clr-accent); }
+
+body.light-mode .footer {
+    background: #e2e8f0;
+    border-top: 1px solid var(--clr-border);
+}
+
+/* Theme toggle button */
+.theme-toggle {
+    background: none;
+    border: 1px solid var(--clr-border);
+    color: var(--clr-text-secondary);
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    transition: all 0.2s;
+    font-family: var(--font-mono);
+}
+.theme-toggle:hover {
+    border-color: var(--clr-accent);
+    color: var(--clr-accent);
+}

@@ -1,0 +1,397 @@
+﻿{% extends "base.html" %}
+{% block title %}VisionCore — Live Detection{% endblock %}
+{% block extra_css %}
+<style>
+.live-hero { background: linear-gradient(135deg, #0a0e1a 0%, #0d1b2a 100%); border-bottom: 1px solid rgba(0,229,255,0.2); padding: 2rem 1.5rem; text-align: center; }
+.live-hero h1 { font-size: 2rem; color: #ffffff; letter-spacing: 2px; margin-bottom: 0.3rem; }
+.live-hero h1 span { color: #00e5ff; }
+.live-hero p { color: #556677; font-size: 0.85rem; }
+.container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+.camera-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+@media (max-width: 768px) { .camera-grid { grid-template-columns: 1fr; } }
+.camera-card { background: #0d1b2a; border: 1px solid rgba(0,229,255,0.15); border-radius: 12px; overflow: hidden; }
+.camera-card-header { padding: 0.8rem 1.2rem; border-bottom: 1px solid rgba(0,229,255,0.1); display: flex; align-items: center; justify-content: space-between; }
+.camera-card-header span { font-size: 0.8rem; color: #8899aa; letter-spacing: 1px; text-transform: uppercase; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot-live { background: #ff4444; box-shadow: 0 0 6px #ff4444; animation: blink 1s ease-in-out infinite; }
+.dot-processed { background: #00e5ff; }
+@keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+video, #output-canvas { width: 100%; height: 360px; object-fit: contain; background: #060d18; display: block; }
+.controls-card { background: #0d1b2a; border: 1px solid rgba(0,229,255,0.15); border-radius: 12px; padding: 1.5rem; margin-bottom: 2rem; }
+.controls-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; align-items: end; }
+@media (max-width: 768px) { .controls-grid { grid-template-columns: 1fr; } }
+.control-group label { display: block; font-size: 0.72rem; color: #556677; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem; }
+.control-select { width: 100%; background: #060d18; border: 1px solid rgba(0,229,255,0.25); color: #00e5ff; padding: 0.7rem 1rem; border-radius: 8px; font-size: 0.85rem; font-family: inherit; cursor: pointer; outline: none; }
+.threshold-slider { width: 100%; -webkit-appearance: none; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.08); outline: none; margin-top: 0.5rem; }
+.threshold-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #00e5ff; cursor: pointer; box-shadow: 0 0 8px rgba(0,229,255,0.5); }
+/* Source tabs */
+.source-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+.source-tab { flex: 1; padding: 0.8rem; border-radius: 8px; border: 1px solid rgba(0,229,255,0.2); background: transparent; color: #8899aa; font-size: 0.82rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; text-align: center; }
+.source-tab.active { background: rgba(0,229,255,0.1); border-color: #00e5ff; color: #00e5ff; }
+.source-panel { display: none; }
+.source-panel.active { display: block; }
+/* Video upload zone */
+.video-drop-zone { border: 2px dashed rgba(0,229,255,0.25); border-radius: 12px; padding: 2rem; text-align: center; cursor: pointer; transition: all 0.3s; background: rgba(0,229,255,0.02); position: relative; margin-bottom: 1rem; }
+.video-drop-zone:hover { border-color: #00e5ff; background: rgba(0,229,255,0.05); }
+.video-drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.btn-start { width: 100%; background: linear-gradient(135deg, #69ff47, #00aa55); color: #060d18; border: none; padding: 0.85rem; border-radius: 10px; font-size: 0.95rem; font-weight: 800; letter-spacing: 2px; cursor: pointer; transition: opacity 0.2s; }
+.btn-start:hover { opacity: 0.9; }
+.btn-stop { width: 100%; background: linear-gradient(135deg, #ff5050, #aa0000); color: #fff; border: none; padding: 0.85rem; border-radius: 10px; font-size: 0.95rem; font-weight: 800; letter-spacing: 2px; cursor: pointer; display: none; }
+.stats-bar { display: flex; gap: 1rem; flex-wrap: wrap; background: #0d1b2a; border: 1px solid rgba(0,229,255,0.15); border-radius: 10px; padding: 1rem 1.5rem; margin-bottom: 2rem; align-items: center; }
+.stat-item { display: flex; flex-direction: column; gap: 0.2rem; }
+.stat-label { font-size: 0.68rem; color: #445566; text-transform: uppercase; letter-spacing: 1px; }
+.stat-value { font-size: 1rem; color: #00e5ff; font-weight: 700; }
+.stat-divider { width: 1px; height: 30px; background: rgba(0,229,255,0.15); }
+.detection-list { background: #0d1b2a; border: 1px solid rgba(0,229,255,0.12); border-radius: 12px; padding: 1.2rem; min-height: 120px; }
+.detection-item { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.85rem; }
+.detection-item:last-child { border-bottom: none; }
+.no-detection { color: #445566; font-size: 0.85rem; text-align: center; padding: 1rem; }
+.recording-badge { display: none; align-items: center; gap: 0.5rem; background: rgba(255,68,68,0.15); border: 1px solid rgba(255,68,68,0.4); color: #ff4444; padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.75rem; font-weight: 700; }
+.recording-badge.active { display: flex; }
+.rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff4444; animation: blink 0.8s infinite; }
+/* Progress bar for video */
+.video-progress { width: 100%; height: 4px; background: rgba(0,229,255,0.1); border-radius: 2px; margin-top: 0.5rem; overflow: hidden; display: none; }
+.video-progress-fill { height: 100%; background: #00e5ff; border-radius: 2px; transition: width 0.1s; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="live-hero">
+    <p style="color:#00e5ff; font-size:0.75rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:0.3rem;">— Real-time Inference</p>
+    <h1>LIVE <span>DETECTION</span></h1>
+    <p>Webcam or video file detection via TF Serving GPU REST API</p>
+</section>
+
+<div class="container">
+
+    <!-- Stats Bar -->
+    <div class="stats-bar">
+        <div class="stat-item">
+            <span class="stat-label">Status</span>
+            <span class="stat-value" id="status-text" style="color:#445566;">Idle</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+            <span class="stat-label">Frames Processed</span>
+            <span class="stat-value" id="frame-count">0</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+            <span class="stat-label">Last Inference</span>
+            <span class="stat-value" id="inference-time">— ms</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+            <span class="stat-label">Detections Found</span>
+            <span class="stat-value" id="detection-count">0</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="stat-item">
+            <span class="stat-label">Active Model</span>
+            <span class="stat-value" id="active-model" style="font-size:0.8rem;">—</span>
+        </div>
+        <div class="stat-divider"></div>
+        <div class="recording-badge" id="recording-badge">
+            <span class="rec-dot"></span> <span id="rec-label">LIVE</span>
+        </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls-card">
+
+        <!-- Source Tabs -->
+        <div class="source-tabs">
+            <div class="source-tab active" id="tab-webcam" onclick="switchTab('webcam')">
+                📷 Webcam
+            </div>
+            <div class="source-tab" id="tab-video" onclick="switchTab('video')">
+                🎬 Video File
+            </div>
+        </div>
+
+        <!-- Webcam Panel -->
+        <div class="source-panel active" id="panel-webcam">
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label>Detection Model</label>
+                    <select class="control-select" id="model-select">
+                        <option value="frcnn">Faster RCNN ResNet101 — Higher Accuracy</option>
+                        <option value="ssd">SSD ResNet50 — Faster</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Confidence Threshold: <span id="thresh-display" style="color:#00e5ff; font-weight:700;">50%</span></label>
+                    <input type="range" class="threshold-slider" id="thresh-slider" min="0.1" max="0.9" step="0.05" value="0.5" />
+                </div>
+                <div class="control-group">
+                    <label>Camera Control</label>
+                    <button class="btn-start" id="btn-start-webcam" onclick="startWebcam()">▶ START WEBCAM</button>
+                    <button class="btn-stop"  id="btn-stop-webcam"  onclick="stopDetection()">⏹ STOP</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Video File Panel -->
+        <div class="source-panel" id="panel-video">
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label>Detection Model</label>
+                    <select class="control-select" id="model-select-video">
+                        <option value="frcnn">Faster RCNN ResNet101 — Higher Accuracy</option>
+                        <option value="ssd">SSD ResNet50 — Faster</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>Confidence Threshold: <span id="thresh-display-video" style="color:#00e5ff; font-weight:700;">50%</span></label>
+                    <input type="range" class="threshold-slider" id="thresh-slider-video" min="0.1" max="0.9" step="0.05" value="0.5" />
+                </div>
+                <div class="control-group">
+                    <label>Video Control</label>
+                    <button class="btn-start" id="btn-start-video" onclick="startVideo()" disabled style="opacity:0.4;">▶ START PROCESSING</button>
+                    <button class="btn-stop"  id="btn-stop-video"  onclick="stopDetection()">⏹ STOP</button>
+                </div>
+            </div>
+            <!-- Video Upload Zone -->
+            <div class="video-drop-zone" id="video-drop-zone">
+                <input type="file" id="video-file-input" accept="video/webm,video/mp4,video/*" onchange="onVideoSelected(this)" />
+                <div style="font-size:2rem; margin-bottom:0.5rem;">🎬</div>
+                <div style="color:#ccd6e0; font-weight:600; margin-bottom:0.3rem;">Drop video file here or click to browse</div>
+                <div style="font-size:0.8rem; color:#445566;">Supports WebM, MP4, AVI, MOV</div>
+                <div id="video-file-name" style="margin-top:0.8rem; color:#00e5ff; font-size:0.82rem;"></div>
+            </div>
+            <div class="video-progress" id="video-progress">
+                <div class="video-progress-fill" id="video-progress-fill" style="width:0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Camera/Video Grid -->
+    <div class="camera-grid">
+        <div class="camera-card">
+            <div class="camera-card-header">
+                <div style="display:flex; align-items:center; gap:0.5rem;">
+                    <span class="dot dot-live"></span>
+                    <span id="input-label">Live Camera Feed</span>
+                </div>
+                <span id="camera-res" style="font-size:0.72rem; color:#445566;">—</span>
+            </div>
+            <video id="video" autoplay playsinline muted></video>
+            <canvas id="capture-canvas" style="display:none;"></canvas>
+        </div>
+        <div class="camera-card">
+            <div class="camera-card-header">
+                <div style="display:flex; align-items:center; gap:0.5rem;">
+                    <span class="dot dot-processed"></span>
+                    <span>Detection Output</span>
+                </div>
+                <span style="font-size:0.72rem; color:#445566;">ANNOTATED</span>
+            </div>
+            <canvas id="output-canvas"></canvas>
+        </div>
+    </div>
+
+    <!-- Detection Results -->
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+        <div>
+            <h2 style="color:#00e5ff; font-size:0.9rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:0.8rem;">Current Detections</h2>
+            <div class="detection-list" id="detection-list">
+                <div class="no-detection">Start detection to begin</div>
+            </div>
+        </div>
+        <div>
+            <h2 style="color:#00e5ff; font-size:0.9rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:0.8rem;">Instructions</h2>
+            <div style="background:#0d1b2a; border:1px solid rgba(0,229,255,0.12); border-radius:12px; padding:1.2rem; font-size:0.82rem; color:#8899aa; line-height:1.8;">
+                <p style="color:#00e5ff; font-weight:700; margin-bottom:0.5rem;">📷 Webcam Mode</p>
+                <p>Select Webcam tab → Choose model → Click START</p>
+                <p>Requires camera connected to machine</p>
+                <br>
+                <p style="color:#ffd740; font-weight:700; margin-bottom:0.5rem;">🎬 Video File Mode</p>
+                <p>Select Video File tab → Upload .mp4/.avi/.mov file</p>
+                <p>Click START — frames processed every 2 seconds</p>
+                <br>
+                <p style="color:#445566; font-size:0.75rem;">⚡ GPU-accelerated via TF Serving RTX 3090</p>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let stream       = null;
+let intervalId   = null;
+let frameCount   = 0;
+let isProcessing = false;
+let activeSource = "webcam";
+let videoFile    = null;
+
+const video         = document.getElementById("video");
+const captureCanvas = document.getElementById("capture-canvas");
+const outputCanvas  = document.getElementById("output-canvas");
+const ctx           = outputCanvas.getContext("2d");
+
+// Threshold sliders
+document.getElementById("thresh-slider").addEventListener("input", function() {
+    document.getElementById("thresh-display").textContent = Math.round(this.value * 100) + "%";
+});
+document.getElementById("thresh-slider-video").addEventListener("input", function() {
+    document.getElementById("thresh-display-video").textContent = Math.round(this.value * 100) + "%";
+});
+
+function switchTab(tab) {
+    activeSource = tab;
+    document.getElementById("tab-webcam").classList.toggle("active", tab === "webcam");
+    document.getElementById("tab-video").classList.toggle("active",  tab === "video");
+    document.getElementById("panel-webcam").classList.toggle("active", tab === "webcam");
+    document.getElementById("panel-video").classList.toggle("active",  tab === "video");
+    document.getElementById("input-label").textContent = tab === "webcam" ? "Live Camera Feed" : "Video File Playback";
+}
+
+function onVideoSelected(input) {
+    if (input.files && input.files[0]) {
+        videoFile = input.files[0];
+        document.getElementById("video-file-name").textContent = "✓ " + videoFile.name;
+        document.getElementById("btn-start-video").disabled = false;
+        document.getElementById("btn-start-video").style.opacity = "1";
+
+        // Load video into video element for playback
+        const url = URL.createObjectURL(videoFile);
+        video.src = url;
+        video.load();
+        video.play();
+    }
+}
+
+async function startWebcam() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: { width: 640, height: 480 }, audio: false
+        });
+        video.srcObject = stream;
+        video.src = "";
+        await new Promise(resolve => video.onloadedmetadata = resolve);
+        setupCanvases();
+        setRunning("webcam");
+        intervalId = setInterval(captureAndDetect, 2000);
+        captureAndDetect();
+    } catch (err) {
+        alert("Camera access denied or not available: " + err.message);
+    }
+}
+
+function startVideo() {
+    if (!videoFile) { alert("Please select a video file first."); return; }
+    video.play();
+    setupCanvases();
+    setRunning("video");
+    document.getElementById("video-progress").style.display = "block";
+    intervalId = setInterval(captureAndDetect, 2000);
+    captureAndDetect();
+
+    // Update progress bar
+    video.ontimeupdate = function() {
+        if (video.duration) {
+            const pct = (video.currentTime / video.duration) * 100;
+            document.getElementById("video-progress-fill").style.width = pct + "%";
+            if (video.currentTime >= video.duration) { stopDetection(); }
+        }
+    };
+}
+
+function setupCanvases() {
+    const w = video.videoWidth  || 640;
+    const h = video.videoHeight || 480;
+    captureCanvas.width  = w; captureCanvas.height = h;
+    outputCanvas.width   = w; outputCanvas.height  = h;
+    document.getElementById("camera-res").textContent = w + "×" + h;
+}
+
+function setRunning(source) {
+    const model = source === "video"
+        ? document.getElementById("model-select-video").value
+        : document.getElementById("model-select").value;
+    document.getElementById("status-text").textContent = source === "video" ? "Processing Video" : "Running";
+    document.getElementById("status-text").style.color = "#69ff47";
+    document.getElementById("active-model").textContent = model === "ssd" ? "SSD ResNet50" : "FRCNN ResNet101";
+    document.getElementById("recording-badge").classList.add("active");
+    document.getElementById("rec-label").textContent = source === "video" ? "VIDEO" : "LIVE";
+    if (source === "webcam") {
+        document.getElementById("btn-start-webcam").style.display = "none";
+        document.getElementById("btn-stop-webcam").style.display  = "block";
+    } else {
+        document.getElementById("btn-start-video").style.display = "none";
+        document.getElementById("btn-stop-video").style.display  = "block";
+    }
+}
+
+function stopDetection() {
+    if (intervalId) { clearInterval(intervalId); intervalId = null; }
+    if (stream)     { stream.getTracks().forEach(t => t.stop()); stream = null; }
+    video.pause();
+    ctx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+    document.getElementById("status-text").textContent = "Idle";
+    document.getElementById("status-text").style.color = "#445566";
+    document.getElementById("recording-badge").classList.remove("active");
+    document.getElementById("detection-list").innerHTML = '<div class="no-detection">Detection stopped</div>';
+    document.getElementById("video-progress").style.display = "none";
+    document.getElementById("video-progress-fill").style.width = "0%";
+    // Reset buttons
+    document.getElementById("btn-start-webcam").style.display = "block";
+    document.getElementById("btn-stop-webcam").style.display  = "none";
+    document.getElementById("btn-start-video").style.display  = "block";
+    document.getElementById("btn-stop-video").style.display   = "none";
+}
+
+async function captureAndDetect() {
+    if (isProcessing) return;
+    isProcessing = true;
+    try {
+        const capCtx = captureCanvas.getContext("2d");
+        capCtx.drawImage(video, 0, 0);
+        const frameB64 = captureCanvas.toDataURL("image/jpeg", 0.8);
+
+        const model     = activeSource === "video"
+            ? document.getElementById("model-select-video").value
+            : document.getElementById("model-select").value;
+        const threshold = activeSource === "video"
+            ? document.getElementById("thresh-slider-video").value
+            : document.getElementById("thresh-slider").value;
+
+        const response = await fetch("/detect/frame", {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({ image: frameB64, model: model, threshold: parseFloat(threshold) })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            const img = new Image();
+            img.onload = () => ctx.drawImage(img, 0, 0);
+            img.src = data.image;
+
+            frameCount++;
+            document.getElementById("frame-count").textContent     = frameCount;
+            document.getElementById("inference-time").textContent  = data.inference_time_ms + " ms";
+            document.getElementById("detection-count").textContent = data.num_detections;
+
+            const list = document.getElementById("detection-list");
+            if (data.detections && data.detections.length > 0) {
+                list.innerHTML = data.detections.map(det => `
+                    <div class="detection-item">
+                        <span style="color:${det.colour_hex}; font-weight:700;">● ${det.class_name}</span>
+                        <span style="color:#00e5ff; font-weight:700;">${det.confidence}%</span>
+                    </div>`).join("");
+            } else {
+                list.innerHTML = '<div class="no-detection">No detections in this frame</div>';
+            }
+        }
+    } catch (err) {
+        console.error("Detection error:", err);
+    } finally {
+        isProcessing = false;
+    }
+}
+</script>
+{% endblock %}
+

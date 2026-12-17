@@ -1,0 +1,275 @@
+﻿{% extends "base.html" %}
+{% block title %}VisionCore — Detection Results{% endblock %}
+{% block extra_css %}
+<style>
+.results-hero {
+    background: linear-gradient(135deg, #0a0e1a 0%, #0d1b2a 100%);
+    border-bottom: 1px solid rgba(0,229,255,0.2);
+    padding: 2rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+.results-hero-left h1 { font-size: 1.8rem; color: #ffffff; letter-spacing: 2px; margin-bottom: 0.3rem; }
+.results-hero-left h1 span { color: #00e5ff; }
+.results-hero-left p { color: #556677; font-size: 0.82rem; }
+.results-hero-right { display: flex; gap: 0.8rem; flex-wrap: wrap; align-items: center; }
+.stat-badge { background: #0d1b2a; border: 1px solid rgba(0,229,255,0.2); border-radius: 8px; padding: 0.5rem 1rem; text-align: center; }
+.stat-badge-label { font-size: 0.65rem; color: #445566; text-transform: uppercase; letter-spacing: 1px; }
+.stat-badge-value { font-size: 1.1rem; color: #00e5ff; font-weight: 700; }
+.container { max-width: 1200px; margin: 0 auto; padding: 2rem 1.5rem; }
+.image-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+@media (max-width: 768px) { .image-grid { grid-template-columns: 1fr; } }
+.image-card { background: #0d1b2a; border: 1px solid rgba(0,229,255,0.15); border-radius: 12px; overflow: hidden; }
+.image-card-header { padding: 0.8rem 1.2rem; border-bottom: 1px solid rgba(0,229,255,0.1); display: flex; align-items: center; justify-content: space-between; }
+.image-card-header-left { display: flex; align-items: center; gap: 0.5rem; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.dot-original { background: #8899aa; }
+.dot-annotated { background: #00e5ff; }
+.image-card-header span { font-size: 0.8rem; color: #8899aa; letter-spacing: 1px; text-transform: uppercase; }
+.image-wrap { position: relative; overflow: hidden; cursor: zoom-in; background: #060d18; }
+.image-wrap img { width: 100%; height: 380px; object-fit: contain; display: block; transition: transform 0.3s ease; }
+.image-wrap.zoomed { cursor: zoom-out; }
+.image-wrap.zoomed img { transform: scale(1.8); }
+.zoom-hint { position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #8899aa; font-size: 0.65rem; padding: 0.2rem 0.5rem; border-radius: 4px; }
+.btn-download { background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.3); color: #00e5ff; font-size: 0.75rem; padding: 0.3rem 0.8rem; border-radius: 6px; text-decoration: none; transition: background 0.2s; }
+.btn-download:hover { background: rgba(0,229,255,0.2); }
+.meta-bar { display: flex; flex-wrap: wrap; gap: 1rem; background: #0d1b2a; border: 1px solid rgba(0,229,255,0.15); border-radius: 10px; padding: 1rem 1.5rem; margin-bottom: 2rem; align-items: center; }
+.meta-item { display: flex; flex-direction: column; gap: 0.2rem; }
+.meta-label { font-size: 0.7rem; color: #556677; text-transform: uppercase; letter-spacing: 1px; }
+.meta-value { font-size: 0.95rem; color: #00e5ff; font-weight: 600; }
+.meta-divider { width: 1px; height: 36px; background: rgba(0,229,255,0.15); }
+.section-title { font-size: 1rem; color: #00e5ff; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid rgba(0,229,255,0.15); }
+.detections-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.detections-table thead tr { background: rgba(0,229,255,0.08); }
+.detections-table th { padding: 0.8rem 1rem; text-align: left; color: #00e5ff; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; font-size: 0.75rem; border-bottom: 1px solid rgba(0,229,255,0.2); }
+.detections-table td { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(255,255,255,0.05); color: #ccd6e0; vertical-align: middle; }
+.detections-table tbody tr:hover { background: rgba(0,229,255,0.04); }
+.class-badge { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.82rem; font-weight: 600; border: 1px solid; }
+.class-dot { width: 8px; height: 8px; border-radius: 50%; }
+.conf-wrap { display: flex; align-items: center; gap: 0.6rem; min-width: 160px; }
+.conf-bg { flex: 1; height: 6px; background: rgba(255,255,255,0.08); border-radius: 3px; overflow: hidden; }
+.conf-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+.conf-high { background: #69ff47; }
+.conf-med  { background: #ffd740; }
+.conf-low  { background: #ff8c00; }
+.conf-pct { font-size: 0.85rem; color: #00e5ff; font-weight: 700; min-width: 42px; text-align: right; }
+.action-bar { display: flex; gap: 1rem; margin-top: 2rem; flex-wrap: wrap; }
+.btn-primary { background: linear-gradient(135deg, #00e5ff, #0099bb); color: #060d18; border: none; padding: 0.75rem 1.8rem; border-radius: 8px; font-weight: 700; letter-spacing: 1px; text-decoration: none; font-size: 0.9rem; transition: opacity 0.2s; }
+.btn-primary:hover { opacity: 0.85; }
+.btn-secondary { background: transparent; color: #00e5ff; border: 1px solid rgba(0,229,255,0.4); padding: 0.75rem 1.8rem; border-radius: 8px; font-weight: 600; letter-spacing: 1px; text-decoration: none; font-size: 0.9rem; transition: background 0.2s; }
+.btn-secondary:hover { background: rgba(0,229,255,0.08); }
+.no-detections { text-align: center; padding: 3rem; color: #556677; }
+/* Batch grid */
+.batch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.batch-card { background: #0d1b2a; border: 1px solid rgba(0,229,255,0.15); border-radius: 10px; overflow: hidden; }
+.batch-card-header { padding: 0.6rem 1rem; border-bottom: 1px solid rgba(0,229,255,0.1); display: flex; justify-content: space-between; align-items: center; }
+.batch-card img { width: 100%; height: 180px; object-fit: contain; background: #060d18; display: block; }
+.batch-card-body { padding: 0.6rem 1rem; }
+.batch-tag { display: inline-block; margin: 0.15rem 0.15rem 0 0; padding: 0.15rem 0.5rem; border-radius: 12px; font-size: 0.7rem; font-weight: 700; border: 1px solid; }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="results-hero">
+    <div class="results-hero-left">
+        <p style="color:#00e5ff; font-size:0.75rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:0.3rem;">— Inference Complete</p>
+        <h1>DETECTION <span>RESULTS</span></h1>
+        <p>Faster RCNN ResNet101 — TF Serving GPU REST API</p>
+    </div>
+    <div class="results-hero-right">
+        <div class="stat-badge">
+            <div class="stat-badge-label">Inference</div>
+            <div class="stat-badge-value">{{ result.inference_time_ms }} ms</div>
+        </div>
+        <div class="stat-badge">
+            <div class="stat-badge-label">Detected</div>
+            <div class="stat-badge-value">{{ result.num_detections }}</div>
+        </div>
+        <div class="stat-badge">
+            <div class="stat-badge-label">Threshold</div>
+            <div class="stat-badge-value">{{ result.threshold }}%</div>
+        </div>
+        {% if all_results and all_results|length > 1 %}
+        <div class="stat-badge">
+            <div class="stat-badge-label">Batch</div>
+            <div class="stat-badge-value">{{ all_results|length }} imgs</div>
+        </div>
+        {% endif %}
+        <a href="{{ url_for('index') }}" class="btn-primary">◄ New Image</a>
+    </div>
+</section>
+
+<div class="container">
+
+    <!-- Meta Bar -->
+    <div class="meta-bar">
+        <div class="meta-item">
+            <span class="meta-label">File</span>
+            <span class="meta-value">{{ result.original_filename }}</span>
+        </div>
+        <div class="meta-divider"></div>
+        <div class="meta-item">
+            <span class="meta-label">Model</span>
+            <span class="meta-value">{{ result.model_name }}</span>
+        </div>
+        <div class="meta-divider"></div>
+        <div class="meta-item">
+            <span class="meta-label">Timestamp</span>
+            <span class="meta-value">{{ result.timestamp }}</span>
+        </div>
+    </div>
+
+    <!-- Image Comparison - Last uploaded image -->
+    <h2 class="section-title">Image Comparison — Last Processed</h2>
+    <div class="image-grid">
+        <div class="image-card">
+            <div class="image-card-header">
+                <div class="image-card-header-left">
+                    <span class="dot dot-annotated"></span>
+                    <span>Classified Output</span>
+                </div>
+                <a class="btn-download"
+                   href="{{ url_for('static', filename='uploads/' + result.annotated_image) }}"
+                   download="{{ result.original_filename }}">
+                   ⬇ Download
+                </a>
+            </div>
+            <div class="image-wrap" onclick="toggleZoom(this)">
+                <img src="{{ url_for('static', filename='uploads/' + result.annotated_image) }}"
+                     alt="Annotated image with bounding boxes" />
+                <span class="zoom-hint">Click to zoom</span>
+            </div>
+        </div>
+        <div class="image-card">
+            <div class="image-card-header">
+                <div class="image-card-header-left">
+                    <span class="dot dot-original"></span>
+                    <span>Original Input</span>
+                </div>
+                <span style="font-size:0.72rem; color:#445566; letter-spacing:1px;">UNMODIFIED</span>
+            </div>
+            <div class="image-wrap" onclick="toggleZoom(this)">
+                <img src="{{ url_for('static', filename='uploads/' + result.original_image) }}"
+                     alt="Original unclassified image" />
+                <span class="zoom-hint">Click to zoom</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detection Summary Table -->
+    <h2 class="section-title">Detection Summary</h2>
+    {% if result.detections %}
+    <table class="detections-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Species</th>
+                <th>Confidence</th>
+                <th>Bounding Box (y1, x1, y2, x2)</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for det in result.detections %}
+        <tr>
+            <td style="color:#556677; font-size:0.8rem;">{{ loop.index }}</td>
+            <td>
+                <span class="class-badge"
+                      style="color:{{ det.colour_hex }};
+                             border-color:{{ det.colour_hex }}44;
+                             background:{{ det.colour_hex }}11;">
+                    <span class="class-dot" style="background:{{ det.colour_hex }};"></span>
+                    {{ det.class_name }}
+                </span>
+            </td>
+            <td>
+                <div class="conf-wrap">
+                    <div class="conf-bg">
+                        <div class="conf-fill {% if det.confidence >= 80 %}conf-high{% elif det.confidence >= 60 %}conf-med{% else %}conf-low{% endif %}"
+                             style="width:{{ det.confidence }}%;"></div>
+                    </div>
+                    <span class="conf-pct">{{ det.confidence }}%</span>
+                </div>
+            </td>
+            <td style="font-family:monospace; font-size:0.82rem; color:#7899aa;">
+                {% if det.box %}({{ det.box[0] }}, {{ det.box[1] }}, {{ det.box[2] }}, {{ det.box[3] }}){% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="no-detections">
+        <p style="font-size:1.1rem;">🔍 No objects detected above the {{ result.threshold }}% threshold.</p>
+        <p style="font-size:0.85rem; margin-top:0.5rem;">Try lowering the confidence threshold and uploading again.</p>
+    </div>
+    {% endif %}
+
+    <!-- Batch Results Grid - shown when multiple images uploaded -->
+    {% if all_results and all_results|length > 1 %}
+    <div style="margin-top:2.5rem;">
+        <h2 class="section-title">
+            Batch Results — All {{ all_results|length }} Images
+        </h2>
+        <div class="batch-grid">
+            {% for r in all_results %}
+            <div class="batch-card">
+                <div class="batch-card-header">
+                    <span style="font-size:0.72rem; color:#8899aa; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:160px;">
+                        {{ r.original_filename }}
+                    </span>
+                    <span style="color:#00e5ff; font-size:0.75rem; font-weight:700;">
+                        {{ r.num_detections }} found
+                    </span>
+                </div>
+                <img src="{{ url_for('static', filename='uploads/' + r.annotated_image) }}"
+                     alt="{{ r.original_filename }}" />
+                <div class="batch-card-body">
+                    <div style="font-size:0.72rem; color:#445566; margin-bottom:0.4rem;">
+                        ⚡ {{ r.inference_time_ms }} ms
+                    </div>
+                    {% if r.detections %}
+                        {% for det in r.detections %}
+                        <span class="batch-tag"
+                              style="color:{{ det.colour_hex }};
+                                     border-color:{{ det.colour_hex }}44;
+                                     background:{{ det.colour_hex }}11;">
+                            {{ det.class_name }} {{ det.confidence }}%
+                        </span>
+                        {% endfor %}
+                    {% else %}
+                        <span style="font-size:0.72rem; color:#445566;">No detections</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Action Buttons -->
+    <div class="action-bar">
+        <a href="{{ url_for('index') }}" class="btn-primary">↑ Upload Another Image</a>
+        <a href="{{ url_for('metrics') }}" class="btn-secondary">📊 View Metrics Dashboard</a>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleZoom(wrap) {
+    wrap.classList.toggle('zoomed');
+}
+window.addEventListener('load', () => {
+    document.querySelectorAll('.conf-fill').forEach(bar => {
+        const w = bar.style.width;
+        bar.style.width = '0%';
+        setTimeout(() => { bar.style.transition = 'width 0.8s ease'; bar.style.width = w; }, 100);
+    });
+});
+</script>
+{% endblock %}

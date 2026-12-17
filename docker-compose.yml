@@ -1,0 +1,57 @@
+﻿services:
+
+  tf-serving:
+    image: tensorflow/serving:latest-gpu
+    container_name: visioncore-tf-serving
+    volumes:
+      - "C:\\Users\\MSC1\\OneDrive - Liverpool John Moores University\\Desktop\\Ali2025\\Course_work2\\3_models\\model_1_frcnn_resnet101\\exported\\saved_model:/models/wildlife_frcnn/1"
+      - "C:\\Users\\MSC1\\OneDrive - Liverpool John Moores University\\Desktop\\Ali2025\\Course_work2\\3_models\\model_2_ssd_resnet50\\exported\\saved_model:/models/wildlife_ssd/1"
+      - "C:\\Users\\MSC1\\OneDrive - Liverpool John Moores University\\Desktop\\file1\\flask_app\\models\\config:/models/config"
+    entrypoint:
+      - /usr/bin/tf_serving_entrypoint.sh
+      - --model_config_file=/models/config/models.config
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+    ports:
+      - "8501:8501"
+      - "8500:8500"
+    restart: unless-stopped
+    networks:
+      - visioncore-network
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+  flask-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: visioncore-flask
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - SECRET_KEY=visioncore-production-secret-2024
+    volumes:
+      - flask-uploads:/app/static/uploads
+      - flask-originals:/app/originals
+    depends_on:
+      - tf-serving
+    restart: unless-stopped
+    networks:
+      - visioncore-network
+
+volumes:
+  flask-uploads:
+    name: visioncore-uploads
+  flask-originals:
+    name: visioncore-originals
+
+networks:
+  visioncore-network:
+    name: visioncore-network
+    driver: bridge
